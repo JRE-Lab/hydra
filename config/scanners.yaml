@@ -1,0 +1,9 @@
+# scanners.yaml: per-tool settings.
+slither:
+  detectors: all
+mythril:
+  max_depth: 22
+  strategy: bfs
+echidna:
+  test_limit: 50000
+  seq_len: 100

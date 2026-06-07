@@ -1,0 +1,6 @@
+# docker-compose.yml: Foundry Anvil node for forked-mainnet validation.
+services:
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--fork-url", "${MAINNET_RPC_URL}", "--host", "0.0.0.0"]
+    ports: ["8545:8545"]

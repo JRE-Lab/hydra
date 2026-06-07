@@ -1,0 +1,12 @@
+# default.yaml: pipeline configuration.
+concurrency: 4
+timeouts:
+  slither: 300
+  mythril: 900
+  echidna: 1800
+validation:
+  use_fork: true
+  require_poc: true
+reporting:
+  platforms: [immunefi, bugcrowd, hackerone]
+  min_cvss: 4.0

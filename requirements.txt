@@ -1,0 +1,8 @@
+anthropic
+slither-analyzer
+mythril
+web3
+jinja2
+pydantic
+typer
+pyyaml

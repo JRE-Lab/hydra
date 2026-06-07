@@ -1,0 +1,18 @@
+[project]
+name = "hydra"
+version = "0.1.0"
+description = "Autonomous smart-contract vulnerability-research pipeline."
+requires-python = ">=3.11"
+dependencies = [
+  "anthropic",
+  "slither-analyzer",
+  "mythril",
+  "web3",
+  "jinja2",
+  "pydantic",
+  "typer",
+  "pyyaml",
+]
+
+[project.scripts]
+hydra = "hydra.cli:app"

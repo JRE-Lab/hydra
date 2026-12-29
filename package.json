@@ -1,0 +1,25 @@
+{
+  "name": "hydra",
+  "version": "1.0.0",
+  "description": "Finds likely bugs in smart contracts and only confirms the ones it can prove.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "scan": "node src/cli.js",
+    "demo": "node src/cli.js contracts --html report/index.html",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ethereumjs/common": "^10.2.0",
+    "@ethereumjs/evm": "^10.2.0",
+    "@ethereumjs/util": "^10.2.0",
+    "solc": "0.8.39"
+  },
+  "overrides": {
+    "tmp": "^0.2.7"
+  }
+}

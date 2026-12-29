@@ -1,75 +1,74 @@
 # HYDRA
 
-**An autonomous pipeline for smart-contract vulnerability research: from verified source to a validated, submission-ready report.**
+HYDRA looks for likely bugs in smart contracts, and only confirms the ones it can prove.
 
-> **Status:** This repository documents HYDRA's architecture and module layout. The stage runners are being ported in from an earlier prototype; the pipeline design and the unified finding schema below are stable. See the [Roadmap](#roadmap).
+![HYDRA report showing three confirmed bugs and four false alarms that were ruled out](docs/images/report.png)
 
----
+*Real report from the sample contracts in this repo.*
 
-## Overview
+## Why it matters
 
-HYDRA takes a deployed contract address and runs it through an end-to-end vulnerability-research pipeline. It retrieves verified source, chains industry-standard analysis tools, uses Claude to triage and rank what they find, and then **validates each candidate on a forked mainnet with a deployed proof-of-concept exploit** before producing a CVSS-scored report. Only findings that actually reproduce reach the reporting stage, which keeps false positives out of submissions.
+Smart contracts are small programs that hold money, and they are hard to change once they are live. Simple scanners raise many false alarms, which wastes a reviewer's time. HYDRA tries each suspected bug and shows what happened.
 
-It is built as an offensive-security research tool. The same workflow that confirms a vulnerability with a working exploit is exactly what a careful evaluation of an autonomous agent's offensive-cyber capability needs.
+## How it works
 
-## Pipeline
+1. **Suspect.** It reads the contract's structure and flags risky patterns. This step is meant to be overcautious.
+2. **Try it.** It starts a private blockchain in memory. A made-up customer puts in 10 ETH, then a made-up attacker tries the bug.
+3. **Decide.** A bug is confirmed only if the attacker ends up with money that isn't theirs, or becomes the owner.
 
-```
-address ─▶ ingest ─▶ analysis ─▶ normalize+triage ─▶ validate (fork + PoC) ─▶ report
-```
+| Bug it looks for | In plain words |
+|---|---|
+| Reentrancy | The contract pays out before updating its records, so it can be tricked into paying again |
+| Missing access check | Anyone can take the money or make themselves the owner |
+| Wrong identity check | It checks who started the transaction, not who is calling, so the owner can be tricked |
 
-1. **Ingest.** Fetch verified source and compiler settings from a block explorer.
-2. **Analysis.** Run Slither (static analysis), Mythril (symbolic execution), and Echidna (property fuzzing).
-3. **Normalize and triage.** Unify findings into one schema, de-duplicate, and use Claude to rank exploitability and draft hypotheses.
-4. **Validate.** Fork mainnet state and confirm each candidate with a deployed proof-of-concept exploit.
-5. **Report.** Render CVSS-scored, platform-specific reports for Immunefi, Bugcrowd, and HackerOne.
+If HYDRA can't run a test, it says **could not test**. It never reports that as safe.
 
-## Tech stack
+**It only works on source files on your computer.** It has no wallet, keys or way to connect to a real blockchain.
 
-- **Language:** Python 3.11+
-- **Analysis:** Slither, Mythril, Echidna
-- **Chain tooling:** web3, Foundry / Anvil (forked-mainnet validation)
-- **LLM:** Anthropic Claude API (triage, PoC drafting)
-- **Reporting:** Jinja2 templates per bounty platform
+| File | What it does |
+|---|---|
+| `src/detect.js` | Finds suspicious patterns |
+| `src/prove.js` | Tries each one |
+| `src/chain.js` | The private in-memory blockchain |
+| `src/report.js` | Builds the report page |
+| `contracts/` | Three contracts with a bug and three safe look-alikes |
 
-## Repository layout
+## Setup
 
-```
-hydra/
-├── hydra/
-│   ├── cli.py               command-line entrypoint (scan, validate, report)
-│   ├── pipeline.py          orchestrator across all stages
-│   ├── ingest/              verified-source fetcher + contract model
-│   ├── analysis/            Slither / Mythril / Echidna runners + normalizer
-│   ├── triage/              de-dupe, LLM triage, CVSS scoring
-│   ├── validate/            fork node, PoC generator, exploit runner
-│   ├── report/              reporter + Immunefi/Bugcrowd/HackerOne templates
-│   └── llm/                 Claude client + prompt templates
-├── config/                  pipeline and per-scanner settings
-├── tests/
-└── docs/                    architecture and pipeline notes
-```
-
-## Quickstart
+You need Node.js 20 or newer.
 
 ```bash
-cp .env.example .env                 # ANTHROPIC_API_KEY, ETHERSCAN_API_KEY, MAINNET_RPC_URL
-pip install -e .
-docker compose up -d anvil           # forked-mainnet node for validation
-hydra scan 0xYourContractAddress
+git clone https://github.com/JRE-Lab/hydra.git
+cd hydra
+npm install
+npm run demo
 ```
 
-## Responsible use
+Then open `report/index.html`. To scan your own contract:
 
-HYDRA is for **authorized** security research only: bug-bounty programs within their stated scope, contracts you own, or targets you have explicit written permission to test. Validation runs against an isolated **forked** mainnet, never against live state. Do not use it to attack systems you are not authorized to test.
+```bash
+npm run scan -- path/to/Contract.sol
+```
 
-## Roadmap
+## Status
 
-- [ ] Port the analysis runners (Slither, Mythril, Echidna)
-- [ ] Port the validation stage (fork + PoC generation + exploit runner)
-- [ ] LLM triage and CVSS scoring
-- [ ] Report templates for each platform
-- [ ] Benchmark: precision of validated findings vs. raw tool output
+- **Working and tested:** all three checks, the proofs, the report and the command line.
+- **Small on purpose:** it knows three kinds of bug, and handles single files with no imports or setup values. It does not follow inherited code.
+- **Not an audit:** "not confirmed" means this one attack failed. It does not mean the contract is safe.
+- **Only tried on small contracts** written for this project, not on real ones.
+
+## Tests
+
+```bash
+npm test
+```
+
+The 9 tests also break the safe contracts on purpose, to check that HYDRA then catches the bug.
+
+## How it was built
+
+I designed, directed and tested this project, and built it with AI coding tools.
 
 ## License
 
